@@ -557,6 +557,8 @@
     if (state.userId) loadEntries();
   });
   syncOnline();
+  // 앱이 제대로 열렸으니 안내 화면의 자동 재시도 횟수를 비운다.
+  try { sessionStorage.removeItem("offlineRetries"); } catch {}
 
   // 홈 화면 설치와 '연결되면 다시 열어 주세요' 화면을 위한 서비스 워커
   if ("serviceWorker" in navigator && location.protocol === "https:") {

@@ -3,7 +3,8 @@
 // - 인터넷이 끊겨 페이지를 받지 못하면 미리 저장해 둔 '연결되면 다시 열어 주세요' 화면을 보여 준다.
 // - 데이터베이스(Supabase) 요청과 로그인 정보는 저장하지 않는다.
 
-const CACHE = "my-shelf-offline-v1";
+// offline.html을 고치면 이 이름의 숫자를 올린다(휴대폰에 저장된 옛 화면을 바꾸기 위해).
+const CACHE = "my-shelf-offline-v2";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
