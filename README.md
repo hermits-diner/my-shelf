@@ -6,6 +6,7 @@
 - 책인지 영화인지, 제목, 날짜, 별점(1~5), 한 줄 감상, 기억하고 싶은 문장을 적습니다.
 - 맨 위에 올해 읽은 책과 본 영화 수가 나오고, 제목이나 감상으로 찾을 수 있습니다.
 - 인터넷이 끊기면 '연결되면 다시 열어 주세요' 화면이 나옵니다.
+- 'AI 추천'을 누르면 별점 높은 기록과 최근 기록으로 취향을 세 줄로 정리하고, 다음에 읽을 책 3권과 지금 부산 극장에서 상영 중인 영화 3편(상영관 이름 포함)을 까닭과 함께 추천합니다.
 
 ## 파일
 
@@ -17,6 +18,7 @@
 | `offline.html` | 인터넷이 끊겼을 때 보이는 화면 |
 | `api/icon.js` | 그림 파일 없이 글자 '서재'로 앱 아이콘 PNG를 그리는 함수 |
 | `api/keepalive.js` | 하루 한 번 데이터베이스를 깨우는 함수(Vercel 크론) |
+| `api/recommend.js` | AI 추천: 로그인한 본인의 기록으로 Gemini에 취향 정리와 책·부산 상영 영화 추천을 받는 함수 |
 | `vercel.json` | 크론 일정(매일 한국 시각 오전 6시), 아이콘 주소 연결 |
 | `schema.sql` | Supabase 데이터베이스 구조와 보안 규칙 |
 
@@ -24,4 +26,6 @@
 
 - `index.html`에는 브라우저에 넣어도 되는 Supabase **공개용(publishable) 키**만 들어 있습니다. 기록은 데이터베이스의 행 수준 보안(RLS)이 지킵니다.
 - 관리자용 비밀 키는 어디에도 쓰지 않습니다.
-- Vercel 환경 변수(저장소에는 올리지 않음): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `CRON_SECRET`
+- Vercel 환경 변수(저장소에는 올리지 않음): `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `CRON_SECRET`, `GEMINI_API_KEY`
+- Gemini(모델 `gemini-4-hydrogen`)는 Vercel 서버 함수에서만 부르고, 키는 브라우저로 보내지 않습니다.
+- AI 추천은 로그인 토큰을 확인한 뒤 그 사람의 기록만 읽습니다. 영화 상영 정보는 Gemini의 Google 검색으로 확인합니다.

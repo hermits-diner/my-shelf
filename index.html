@@ -143,6 +143,33 @@
   }
   .year .num-book { color: var(--book); }
   .year .num-film { color: var(--film); }
+  .year { margin-bottom: 16px; }
+  .ai-open { min-height: 44px; margin: 0 0 20px; padding: 0 18px; font-size: 15px; }
+
+  /* AI 추천 창 */
+  .ai-body { padding: 20px var(--pad) calc(20px + env(safe-area-inset-bottom)); }
+  .ai-wait { margin: 8px 0 24px; color: var(--muted); }
+  .ai-wait strong { display: block; color: var(--ink); font: 700 18px/1.5 var(--serif); }
+  .ai-section { margin: 0 0 24px; }
+  .ai-section h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .ai-taste { margin: 0; padding: 0; list-style: none; }
+  .ai-taste li { margin: 0 0 6px; font: 400 17px/1.7 var(--serif); }
+  .ai-list { margin: 0; padding: 0; list-style: none; }
+  .ai-item { position: relative; padding: 12px 0 12px 14px; border-top: 1px solid var(--line); }
+  .ai-item::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 2px; background: var(--book); }
+  .ai-item.is-movie::before { background: var(--film); }
+  .ai-title { margin: 0; font: 700 18px/1.45 var(--serif); }
+  .ai-sub { margin: 2px 0 4px; font-size: 14px; color: var(--muted); }
+  .ai-item.is-movie .ai-sub { color: var(--film); font-weight: 500; }
+  .ai-reason { margin: 0; }
+  .ai-note { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+  .ai-sources { margin: 0 0 12px; padding: 0 0 0 18px; font-size: 14px; color: var(--muted); }
+  .ai-sources a { color: var(--muted); text-underline-offset: 3px; }
+  .ai-sources li { margin-bottom: 4px; }
+  .ai-suggest { display: block; width: 100%; height: 72px; border: 0; margin: 0 0 16px; }
+  .ai-error { margin: 8px 0 24px; color: var(--danger); }
+  .ai-actions { display: flex; gap: 8px; }
+  .ai-actions .btn { flex: 1; }
 
   /* 검색과 필터 */
   .tools { position: sticky; top: 0; z-index: 2; background: var(--paper); padding: 8px 0 12px; border-bottom: 1px solid var(--line); }
@@ -351,6 +378,7 @@
       <button class="link" id="signOut" type="button">로그아웃</button>
     </div>
     <h1 class="year" id="yearLine">기록을 불러오는 중…</h1>
+    <button class="btn btn-quiet ai-open" id="aiOpen" type="button">AI 추천</button>
   </header>
 
   <main class="wrap">
@@ -374,6 +402,17 @@
     <button class="btn" id="newEntry" type="button">기록하기</button>
   </div>
 </div>
+
+<!-- AI 추천 창 -->
+<dialog class="sheet" id="aiSheet" aria-labelledby="aiTitle">
+  <div class="ai-body">
+    <div class="sheet-head">
+      <h2 id="aiTitle">AI 추천</h2>
+      <button class="link" type="button" id="aiClose">닫기</button>
+    </div>
+    <div id="aiContent" aria-live="polite"></div>
+  </div>
+</dialog>
 
 <!-- 기록 입력 창 -->
 <dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
@@ -551,6 +590,7 @@
     const offline = !navigator.onLine;
     $("offline").hidden = !offline;
     $("newEntry").disabled = offline;
+    $("aiOpen").disabled = offline;
   }
   window.addEventListener("offline", syncOnline);
   window.addEventListener("online", () => {
@@ -714,6 +754,146 @@
 
   $("q").addEventListener("input", () => { render(); syncUrl(); });
   $("filter").addEventListener("change", () => { render(); syncUrl(); });
+
+  /* ---------- AI 추천 ---------- */
+  // Gemini는 서버 함수(/api/recommend)에서만 부른다. 브라우저는 로그인 토큰만 보낸다.
+  const aiSheet = $("aiSheet");
+  let aiController = null;
+
+  function aiShow(...nodes) { $("aiContent").replaceChildren(...nodes); }
+
+  function aiWaiting() {
+    const box = el("div", "ai-wait");
+    box.append(el("strong", null, "기록을 읽고 추천을 고르는 중…"), el("span", null, "부산 상영작을 검색하느라 30초쯤 걸릴 수 있어요."));
+    aiShow(box);
+  }
+
+  function aiActions() {
+    const row = el("div", "ai-actions");
+    const again = el("button", "btn btn-quiet", "다시 추천받기");
+    again.type = "button";
+    again.addEventListener("click", runRecommend);
+    row.append(again);
+    return row;
+  }
+
+  function aiError(text) {
+    aiShow(el("p", "ai-error", text), aiActions());
+  }
+
+  function aiSection(title, ...children) {
+    const sec = el("section", "ai-section");
+    sec.append(el("h3", null, title), ...children);
+    return sec;
+  }
+
+  function aiRender(data) {
+    const nodes = [];
+
+    if (data.taste.length) {
+      const ul = el("ul", "ai-taste");
+      data.taste.forEach((t) => ul.append(el("li", null, t)));
+      nodes.push(aiSection("내 취향", ul));
+    }
+
+    if (data.books.length) {
+      const ul = el("ul", "ai-list");
+      for (const b of data.books) {
+        const li = el("li", "ai-item");
+        li.append(el("p", "ai-title", b.title));
+        if (b.author) li.append(el("p", "ai-sub", b.author));
+        li.append(el("p", "ai-reason", b.reason));
+        ul.append(li);
+      }
+      nodes.push(aiSection("다음에 읽을 책", ul));
+    }
+
+    if (data.movies.length) {
+      const ul = el("ul", "ai-list");
+      for (const m of data.movies) {
+        const li = el("li", "ai-item is-movie");
+        li.append(el("p", "ai-title", m.title), el("p", "ai-sub", `상영관: ${m.theaters.join(", ")}`), el("p", "ai-reason", m.reason));
+        ul.append(li);
+      }
+      nodes.push(aiSection("지금 부산 극장에서 볼 영화", ul,
+        el("p", "ai-note", `${dayLabel(data.today)} Google 검색으로 확인한 상영 정보예요. 가기 전에 영화관 시간표를 한 번 더 확인하세요.`)));
+    } else {
+      nodes.push(aiSection("지금 부산 극장에서 볼 영화",
+        el("p", "ai-note", "지금 부산에서 상영 중인 영화를 확인하지 못했어요. 잠시 뒤 다시 추천받아 보세요.")));
+    }
+
+    if (data.sources.length || data.searchSuggestions) {
+      const parts = [];
+      if (data.sources.length) {
+        const ol = el("ol", "ai-sources");
+        for (const s of data.sources) {
+          const li = el("li");
+          const a = el("a", null, s.title);
+          a.href = s.uri;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          li.append(a);
+          ol.append(li);
+        }
+        parts.push(ol);
+      }
+      if (data.searchSuggestions) {
+        // Google 검색 제안은 Google이 준 HTML 그대로, 스크립트를 막은 틀 안에 보여 준다.
+        const frame = el("iframe", "ai-suggest");
+        frame.title = "Google 검색 제안";
+        frame.setAttribute("sandbox", "allow-popups allow-popups-to-escape-sandbox");
+        frame.srcdoc = `<!doctype html><meta charset="utf-8"><base target="_blank">${data.searchSuggestions}`;
+        parts.push(frame);
+      }
+      nodes.push(aiSection("검색 출처", ...parts));
+    }
+
+    nodes.push(el("p", "ai-note", `기록 ${data.based.total}개 가운데 별점 높은 것과 최근 것 ${data.based.used}개를 읽었어요.`), aiActions());
+    aiShow(...nodes);
+  }
+
+  async function runRecommend() {
+    if (aiController) aiController.abort();
+    const controller = new AbortController();
+    aiController = controller;
+    aiWaiting();
+
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { aiError("로그인한 뒤에 쓸 수 있어요."); return; }
+
+    const timer = setTimeout(() => controller.abort("timeout"), 75000);
+    try {
+      const res = await fetch("/api/recommend", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        signal: controller.signal,
+      });
+      const body = await res.json().catch(() => ({}));
+      if (controller !== aiController) return;
+      if (!res.ok) { aiError(body.error || "추천을 받지 못했어요. 잠시 뒤 다시 눌러 주세요."); return; }
+      aiRender(body);
+    } catch (err) {
+      if (controller !== aiController) return;
+      aiError(controller.signal.reason === "timeout"
+        ? "답이 너무 오래 걸려 멈췄어요. 다시 추천받아 보세요."
+        : "추천을 받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function closeAi() {
+    if (aiController) { aiController.abort(); aiController = null; }
+    aiSheet.close();
+  }
+
+  $("aiOpen").addEventListener("click", () => {
+    aiSheet.showModal();
+    runRecommend();
+  });
+  $("aiClose").addEventListener("click", closeAi);
+  aiSheet.addEventListener("cancel", (e) => { e.preventDefault(); closeAi(); });
+  aiSheet.addEventListener("click", (e) => { if (e.target === aiSheet) closeAi(); });
 
   /* ---------- 입력 창 ---------- */
   const form = $("entryForm");
