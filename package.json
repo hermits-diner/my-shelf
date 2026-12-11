@@ -1,0 +1,9 @@
+{
+  "name": "my-shelf",
+  "private": true,
+  "type": "module",
+  "description": "내 서재: 나만 쓰는 독서·영화 기록장 (PWA, Supabase)",
+  "dependencies": {
+    "@vercel/og": "^0.6.0"
+  }
+}

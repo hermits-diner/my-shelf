@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F2F4F1">
+<title>내 서재</title>
+<style>
+  /* 인터넷이 없을 때 보이는 화면이라 바깥 글꼴·파일을 불러오지 않는다. */
+  * { box-sizing: border-box; }
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+    background: #F2F4F1;
+    color: #1E2A26;
+    font: 400 16px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    word-break: keep-all;
+    text-align: center;
+  }
+  main { max-width: 340px; }
+  .brand { margin: 0 0 20px; color: #2E5B4C; font: 700 18px/1.4 "Noto Serif KR", "AppleMyungjo", "Batang", serif; }
+  h1 { margin: 0 0 8px; font: 700 26px/1.45 "Noto Serif KR", "AppleMyungjo", "Batang", serif; text-wrap: balance; }
+  p { margin: 0 0 28px; color: #56625D; }
+  button {
+    min-height: 48px;
+    padding: 0 28px;
+    border: 1px solid #1E2A26;
+    border-radius: 6px;
+    background: #1E2A26;
+    color: #fff;
+    font: 600 16px/1 inherit;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button:active { background: #000; }
+  @media (hover: hover) { button:hover { background: #000; } }
+  button:focus-visible { outline: 2px solid #1E2A26; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">내 서재</p>
+  <h1>연결되면 다시 열어 주세요</h1>
+  <p>인터넷이 끊겨 기록을 불러올 수 없어요.</p>
+  <button type="button" id="retry">다시 열기</button>
+</main>
+<script>
+  document.getElementById("retry").addEventListener("click", () => location.reload());
+  // 연결이 돌아오면 저절로 다시 연다.
+  window.addEventListener("online", () => location.reload());
+</script>
+</body>
+</html>

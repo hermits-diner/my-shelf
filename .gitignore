@@ -1,0 +1,17 @@
+# 비밀 값, 로그인 정보
+.env
+.env.*
+.vercel/
+*.pem
+*.key
+credentials*.json
+service-account*.json
+cred.json
+.claude/settings.local.json
+
+# 작업 기록 (앱과 무관)
+out*.txt
+
+node_modules/
+.DS_Store
+Thumbs.db
